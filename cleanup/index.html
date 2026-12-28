@@ -3,39 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Clean image metadata in your browser." />
+  <meta name="description" content="Clean image and PDF metadata in your browser." />
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
   <meta name="theme-color" content="#1e1e1e" />
-  <title>Image Cleanup | Coding Playground</title>
+  <title>File Cleanup | Coding Playground</title>
   <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
   <link rel="stylesheet" href="../src/css/styles.css" />
 </head>
 <body class="cleanup-page">
   <header id="topbar">
     <a class="topbar-link cleanup-back-link" href="../">← Coding Playground</a>
-    <span id="topbar-title">Image Cleanup</span>
+    <span id="topbar-title">File Cleanup</span>
   </header>
 
   <main class="cleanup-main">
     <section class="cleanup-card" aria-labelledby="cleanup-title">
-      <h1 id="cleanup-title">Clean image metadata</h1>
-      <p>Upload an image to remove its existing metadata. The download includes only your description and today’s date.</p>
+      <h1 id="cleanup-title">Clean file metadata</h1>
+      <p>Upload an image or PDF to remove its existing metadata. The download includes only your description and today’s date.</p>
 
       <form id="cleanup-form">
-        <label for="image-input">Image</label>
-        <input id="image-input" name="image" type="file" accept="image/*" required />
+        <label for="image-input">Image or PDF</label>
+        <input id="image-input" name="file" type="file" accept="image/*,application/pdf,.pdf" required />
 
         <label for="description-input">Description</label>
-        <input id="description-input" name="description" type="text" maxlength="255" placeholder="image" />
+        <input id="description-input" name="description" type="text" maxlength="255" placeholder="document or image" />
 
-        <button id="cleanup-submit" type="submit">Clean image</button>
+        <button id="cleanup-submit" type="submit">Clean file</button>
       </form>
 
       <p id="cleanup-status" role="status" aria-live="polite"></p>
       <div id="cleanup-preview" class="cleanup-preview" hidden>
         <img id="preview-image" alt="Cleaned image preview" />
+        <embed id="preview-pdf" type="application/pdf" hidden />
       </div>
-      <a id="download-link" hidden>Download cleaned image</a>
+      <a id="download-link" hidden>Download cleaned file</a>
     </section>
   </main>
 
