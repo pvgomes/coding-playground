@@ -1,7 +1,11 @@
+import { addPdfMetadata } from './pdfCleanup.js';
+export { addPdfMetadata, createPdfMetadata, formatPdfDate } from './pdfCleanup.js';
+export { cleanPdfMetadata } from './pdfCleanup.js';
+
 const MAX_DESCRIPTION_LENGTH = 255;
 
-function getDescription(value) {
-  return value.trim().slice(0, MAX_DESCRIPTION_LENGTH) || 'image';
+function getDescription(value, fallback = 'image') {
+  return value.trim().slice(0, MAX_DESCRIPTION_LENGTH) || fallback;
 }
 
 function formatExifDate(date) {
@@ -113,7 +117,16 @@ const submitButton = document.getElementById('cleanup-submit');
 const downloadLink = document.getElementById('download-link');
 const preview = document.getElementById('cleanup-preview');
 const previewImage = document.getElementById('preview-image');
+const previewPdf = document.getElementById('preview-pdf');
 let downloadUrl = null;
+
+function isPdf(file) {
+  return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+}
+
+function safeDownloadName(value, fallback) {
+  return value.replace(/[\\/:*?"<>|]/g, '-').slice(0, 100) || fallback;
+}
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -121,30 +134,47 @@ form.addEventListener('submit', async event => {
   if (!file) return;
 
   submitButton.disabled = true;
-  status.textContent = 'Cleaning image...';
+  const pdf = isPdf(file);
+  status.textContent = pdf ? 'Cleaning PDF...' : 'Cleaning image...';
   downloadLink.hidden = true;
   preview.hidden = true;
 
   try {
-    const image = await loadImage(file);
-    const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth;
-    canvas.height = image.naturalHeight;
-    canvas.getContext('2d').drawImage(image, 0, 0);
+    const description = getDescription(descriptionInput.value, pdf ? 'document' : 'image');
+    let cleaned;
 
-    const jpeg = await canvasToBlob(canvas);
-    const description = getDescription(descriptionInput.value);
-    const cleaned = new Blob([addExifMetadata(await jpeg.arrayBuffer(), description)], { type: 'image/jpeg' });
+    if (pdf) {
+      cleaned = new Blob([addPdfMetadata(await file.arrayBuffer(), description)], { type: 'application/pdf' });
+    } else {
+      const image = await loadImage(file);
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext('2d').drawImage(image, 0, 0);
+
+      const jpeg = await canvasToBlob(canvas);
+      cleaned = new Blob([addExifMetadata(await jpeg.arrayBuffer(), description)], { type: 'image/jpeg' });
+    }
+
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
     downloadUrl = URL.createObjectURL(cleaned);
 
-    previewImage.src = downloadUrl;
-    previewImage.alt = description;
+    previewImage.hidden = pdf;
+    previewPdf.hidden = !pdf;
+    if (pdf) {
+      previewPdf.src = downloadUrl;
+      previewPdf.title = description;
+    } else {
+      previewImage.src = downloadUrl;
+      previewImage.alt = description;
+    }
     preview.hidden = false;
     downloadLink.href = downloadUrl;
-    downloadLink.download = `${description.replace(/[\\/:*?"<>|]/g, '-').slice(0, 100) || 'image'}-cleaned.jpg`;
+    downloadLink.download = `${safeDownloadName(description, pdf ? 'document' : 'image')}-cleaned.${pdf ? 'pdf' : 'jpg'}`;
     downloadLink.hidden = false;
-    status.textContent = 'Image cleaned. It contains only the new description and today’s date.';
+    status.textContent = pdf
+      ? 'PDF cleaned. It contains only the new title, subject, author, and today’s date.'
+      : 'Image cleaned. It contains only the new description and today’s date.';
   } catch (error) {
     status.textContent = error.message;
   } finally {
